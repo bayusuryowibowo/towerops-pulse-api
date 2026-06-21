@@ -1,29 +1,23 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AlertRule } from '../alert-rules/entities/alert-rule.entity';
-import { Alert } from '../alerts/entities/alert.entity';
-import { RealtimeModule } from '../realtime/realtime.module';
-import { TowerCurrentStatus } from '../towers/entities/tower-current-status.entity';
+import { AlertsModule } from '../alerts/alerts.module';
+import { IncidentsModule } from '../incidents/incidents.module';
 import { TowerDevice } from '../towers/entities/tower-device.entity';
 import { TowerSite } from '../towers/entities/tower-site.entity';
+import { TowersModule } from '../towers/towers.module';
 import { TelemetryEvent } from './entities/telemetry-event.entity';
+import { TelemetryIngestionService } from './telemetry-ingestion.service';
 import { TelemetryController } from './telemetry.controller';
-import { TelemetryService } from './telemetry.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      TelemetryEvent,
-      TowerSite,
-      TowerDevice,
-      TowerCurrentStatus,
-      AlertRule,
-      Alert,
-    ]),
-    RealtimeModule,
+    TypeOrmModule.forFeature([TelemetryEvent, TowerSite, TowerDevice]),
+    TowersModule,
+    AlertsModule,
+    IncidentsModule,
   ],
   controllers: [TelemetryController],
-  providers: [TelemetryService],
-  exports: [TelemetryService],
+  providers: [TelemetryIngestionService],
+  exports: [TelemetryIngestionService],
 })
 export class TelemetryModule {}

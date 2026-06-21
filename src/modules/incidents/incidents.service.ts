@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ActionActorDto } from '../../common/dto/action-actor.dto';
 import { IncidentActionType, IncidentStatus } from '../../common/enums';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { IncidentLog } from './entities/incident-log.entity';
@@ -31,7 +32,7 @@ export class IncidentsService {
     });
   }
 
-  async acknowledge(id: string): Promise<Incident> {
+  async acknowledge(id: string, dto?: ActionActorDto): Promise<Incident> {
     const incident = await this.findRequired(id);
     incident.status = IncidentStatus.ACKNOWLEDGED;
     incident.acknowledgedAt = new Date();
@@ -41,6 +42,7 @@ export class IncidentsService {
       saved.id,
       IncidentActionType.ACKNOWLEDGED,
       'Incident acknowledged',
+      dto?.userId ?? null,
     );
     this.realtimeGateway.broadcastIncidentUpdate({
       incidentId: saved.id,
@@ -51,7 +53,7 @@ export class IncidentsService {
     return saved;
   }
 
-  async resolve(id: string): Promise<Incident> {
+  async resolve(id: string, dto?: ActionActorDto): Promise<Incident> {
     const incident = await this.findRequired(id);
     incident.status = IncidentStatus.RESOLVED;
     incident.resolvedAt = new Date();
@@ -61,6 +63,7 @@ export class IncidentsService {
       saved.id,
       IncidentActionType.RESOLVED,
       'Incident resolved',
+      dto?.userId ?? null,
     );
     this.realtimeGateway.broadcastIncidentUpdate({
       incidentId: saved.id,
@@ -95,11 +98,12 @@ export class IncidentsService {
     incidentId: string,
     actionType: IncidentActionType,
     message: string,
+    actorId: string | null,
   ): Promise<IncidentLog> {
     return this.incidentLogRepository.save(
       this.incidentLogRepository.create({
         actionType,
-        actorId: null,
+        actorId,
         incidentId,
         message,
         metadata: null,

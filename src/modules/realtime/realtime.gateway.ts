@@ -32,8 +32,20 @@ export class RealtimeGateway implements OnGatewayConnection {
     this.server?.emit('telemetry.updated', payload);
   }
 
+  broadcastTowerStatusUpdated(payload: Record<string, unknown>): void {
+    this.server?.emit('tower.status.updated', payload);
+  }
+
+  broadcastAlertCreated(payload: Record<string, unknown>): void {
+    this.server?.emit('alert.created', payload);
+  }
+
   broadcastAlertUpdate(payload: Record<string, unknown>): void {
     this.server?.emit('alert.updated', payload);
+  }
+
+  broadcastIncidentCreated(payload: Record<string, unknown>): void {
+    this.server?.emit('incident.created', payload);
   }
 
   broadcastIncidentUpdate(payload: Record<string, unknown>): void {

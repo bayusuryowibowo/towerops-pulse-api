@@ -1,5 +1,13 @@
-import { Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ActionActorDto } from '../../common/dto/action-actor.dto';
 import { IncidentsService } from './incidents.service';
 
 @ApiTags('incidents')
@@ -15,14 +23,20 @@ export class IncidentsController {
 
   @Post(':id/acknowledge')
   @ApiOperation({ summary: 'Acknowledge an incident' })
-  acknowledge(@Param('id', new ParseUUIDPipe()) id: string) {
-    return this.incidentsService.acknowledge(id);
+  acknowledge(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ActionActorDto,
+  ) {
+    return this.incidentsService.acknowledge(id, dto);
   }
 
   @Post(':id/resolve')
   @ApiOperation({ summary: 'Resolve an incident' })
-  resolve(@Param('id', new ParseUUIDPipe()) id: string) {
-    return this.incidentsService.resolve(id);
+  resolve(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ActionActorDto,
+  ) {
+    return this.incidentsService.resolve(id, dto);
   }
 
   @Get(':id/logs')

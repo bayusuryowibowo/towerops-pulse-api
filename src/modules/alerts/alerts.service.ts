@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ActionActorDto } from '../../common/dto/action-actor.dto';
 import { AlertStatus } from '../../common/enums';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { Alert } from './entities/alert.entity';
@@ -21,9 +22,10 @@ export class AlertsService {
     });
   }
 
-  async acknowledge(id: string): Promise<Alert> {
+  async acknowledge(id: string, dto?: ActionActorDto): Promise<Alert> {
     const alert = await this.findRequired(id);
     alert.status = AlertStatus.ACKNOWLEDGED;
+    alert.acknowledgedBy = dto?.userId ?? null;
     alert.acknowledgedAt = new Date();
     const saved = await this.alertRepository.save(alert);
 
@@ -36,9 +38,10 @@ export class AlertsService {
     return saved;
   }
 
-  async resolve(id: string): Promise<Alert> {
+  async resolve(id: string, dto?: ActionActorDto): Promise<Alert> {
     const alert = await this.findRequired(id);
     alert.status = AlertStatus.RESOLVED;
+    alert.resolvedBy = dto?.userId ?? null;
     alert.resolvedAt = new Date();
     const saved = await this.alertRepository.save(alert);
 

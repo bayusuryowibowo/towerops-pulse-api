@@ -2,12 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { Repository } from 'typeorm';
-import { Severity, TowerStatus } from '../../common/enums';
+import { DeviceType, Severity, TowerStatus } from '../../common/enums';
 import { AlertRule } from '../../modules/alert-rules/entities/alert-rule.entity';
 import { City } from '../../modules/locations/entities/city.entity';
 import { Cluster } from '../../modules/locations/entities/cluster.entity';
 import { Province } from '../../modules/locations/entities/province.entity';
 import { Region } from '../../modules/locations/entities/region.entity';
+import { TowerDevice } from '../../modules/towers/entities/tower-device.entity';
 import { TowerSite } from '../../modules/towers/entities/tower-site.entity';
 import { Role } from '../../modules/users/entities/role.entity';
 import { User } from '../../modules/users/entities/user.entity';
@@ -29,6 +30,8 @@ export class SeedService {
     private readonly clusterRepository: Repository<Cluster>,
     @InjectRepository(TowerSite)
     private readonly towerRepository: Repository<TowerSite>,
+    @InjectRepository(TowerDevice)
+    private readonly towerDeviceRepository: Repository<TowerDevice>,
     @InjectRepository(AlertRule)
     private readonly alertRuleRepository: Repository<AlertRule>,
   ) {}
@@ -37,7 +40,8 @@ export class SeedService {
     const roles = await this.seedRoles();
     await this.seedAdminUser(roles.ADMIN);
     const { city, cluster } = await this.seedLocations();
-    await this.seedTowers(city, cluster);
+    const towers = await this.seedTowers(city, cluster);
+    await this.seedTowerDevices(towers);
     await this.seedAlertRules();
   }
 
@@ -134,7 +138,7 @@ export class SeedService {
     return { city, cluster };
   }
 
-  private async seedTowers(city: City, cluster: Cluster): Promise<void> {
+  private async seedTowers(city: City, cluster: Cluster): Promise<TowerSite[]> {
     const towers = [
       {
         address: 'Jl. Gatot Subroto Kav. 1, Jakarta Selatan',
@@ -159,6 +163,8 @@ export class SeedService {
       },
     ];
 
+    const savedTowers: TowerSite[] = [];
+
     for (const towerSeed of towers) {
       let tower = await this.towerRepository.findOne({
         where: { towerCode: towerSeed.towerCode },
@@ -180,7 +186,60 @@ export class SeedService {
       tower.towerType = 'MACRO';
       tower.vendorName = 'Telkomsel Demo';
 
-      await this.towerRepository.save(tower);
+      savedTowers.push(await this.towerRepository.save(tower));
+    }
+
+    return savedTowers;
+  }
+
+  private async seedTowerDevices(towers: TowerSite[]): Promise<void> {
+    const deviceSeeds = [
+      {
+        deviceCode: 'DEVICE-RADIO-001',
+        deviceType: DeviceType.RADIO,
+        model: 'RRU-5900',
+        towerCode: 'TSEL-JKT-001',
+      },
+      {
+        deviceCode: 'DEVICE-ROUTER-002',
+        deviceType: DeviceType.ROUTER,
+        model: 'NE-8000',
+        towerCode: 'TSEL-JKT-002',
+      },
+      {
+        deviceCode: 'DEVICE-POWER-003',
+        deviceType: DeviceType.POWER_UNIT,
+        model: 'PWR-48V',
+        towerCode: 'TSEL-JKT-003',
+      },
+    ];
+
+    for (const deviceSeed of deviceSeeds) {
+      const tower = towers.find(
+        (towerItem) => towerItem.towerCode === deviceSeed.towerCode,
+      );
+
+      if (!tower) {
+        continue;
+      }
+
+      let device = await this.towerDeviceRepository.findOne({
+        where: { deviceCode: deviceSeed.deviceCode },
+      });
+      device =
+        device ??
+        this.towerDeviceRepository.create({
+          deviceCode: deviceSeed.deviceCode,
+        });
+      device.deviceType = deviceSeed.deviceType;
+      device.firmwareVersion = '1.0.0-demo';
+      device.lastSeenAt = null;
+      device.model = deviceSeed.model;
+      device.status = TowerStatus.UNKNOWN;
+      device.towerId = tower.id;
+      device.vendorName = 'Telkomsel Demo';
+
+      await this.towerDeviceRepository.save(device);
     }
   }
 

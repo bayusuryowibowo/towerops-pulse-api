@@ -27,22 +27,22 @@ npm install
 cp .env.example .env
 ```
 
-3. Start local infrastructure:
+3. Start local infrastructure, or use your own local PostgreSQL and Redis:
 
 ```bash
 docker compose up -d
 ```
 
-4. Start the API:
-
-```bash
-npm run start:dev
-```
-
-5. Seed demo data:
+4. Seed demo data:
 
 ```bash
 npm run seed
+```
+
+5. Start the API:
+
+```bash
+npm run start:dev
 ```
 
 Swagger is available at `http://localhost:3000/docs`.
@@ -79,25 +79,44 @@ Send a healthy heartbeat:
 ```bash
 curl -X POST http://localhost:3000/api/v1/telemetry/heartbeat \
   -H "Content-Type: application/json" \
-  -d "{\"towerCode\":\"TSEL-JKT-001\",\"eventTime\":\"2026-06-21T10:00:00.000Z\",\"signalStrength\":88,\"latencyMs\":90,\"packetLossPercent\":0.2,\"batteryPercent\":92,\"powerSource\":\"PLN\",\"rawPayload\":{\"demo\":true}}"
+  -d "{\"towerCode\":\"TSEL-JKT-001\",\"deviceCode\":\"DEVICE-RADIO-001\",\"eventTime\":\"2026-06-21T10:00:00.000Z\",\"signalStrength\":88,\"latencyMs\":90,\"packetLossPercent\":0.2,\"batteryPercent\":92,\"powerSource\":\"PLN\",\"temperatureCelsius\":31.5,\"rawPayload\":{\"demo\":true}}"
 ```
 
-Send a degraded heartbeat that creates alerts:
+Send a degraded heartbeat that creates alerts and an incident:
 
 ```bash
 curl -X POST http://localhost:3000/api/v1/telemetry/heartbeat \
   -H "Content-Type: application/json" \
-  -d "{\"towerCode\":\"TSEL-JKT-001\",\"eventTime\":\"2026-06-21T10:01:00.000Z\",\"signalStrength\":25,\"latencyMs\":800,\"packetLossPercent\":8,\"batteryPercent\":15,\"powerSource\":\"BATTERY\",\"rawPayload\":{\"demo\":true}}"
+  -d "{\"towerCode\":\"TSEL-JKT-001\",\"deviceCode\":\"DEVICE-RADIO-001\",\"eventTime\":\"2026-06-21T10:01:00.000Z\",\"signalStrength\":25,\"latencyMs\":800,\"packetLossPercent\":8.5,\"batteryPercent\":15,\"powerSource\":\"BATTERY\",\"temperatureCelsius\":38.5,\"rawPayload\":{\"demo\":true}}"
 ```
 
-The API stores a `telemetry_events` row, updates `tower_current_status`, creates breached alerts, writes the latest snapshot to Redis, and broadcasts realtime telemetry/alert events.
+Check alerts and incidents:
+
+```bash
+curl http://localhost:3000/api/v1/alerts
+curl http://localhost:3000/api/v1/incidents
+```
+
+Acknowledge or resolve with an optional actor:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/alerts/{alertId}/acknowledge \
+  -H "Content-Type: application/json" \
+  -d "{}"
+
+curl -X POST http://localhost:3000/api/v1/incidents/{incidentId}/resolve \
+  -H "Content-Type: application/json" \
+  -d "{}"
+```
+
+The API stores a `telemetry_events` row, updates `tower_current_status`, creates non-duplicate OPEN alerts for breached rules, creates or updates an active incident for HIGH/CRITICAL alerts, writes incident logs, caches latest status in Redis, and broadcasts `tower.status.updated`, `alert.created`, `incident.created`, and `incident.updated`.
 
 ## Trade-Offs
 
 - Auth is intentionally not implemented yet; user and role entities are present for future JWT work.
 - `DB_SYNC=true` is supported for fast local iteration, but migrations should replace it before production.
-- Telemetry alerting creates alert records on threshold breach. Deduplication/suppression windows are a future improvement.
-- Incidents are operator-managed in this skeleton; automatic alert-to-incident correlation is intentionally left for the next iteration.
+- Telemetry alerting suppresses duplicate OPEN alerts for the same tower and rule.
+- Incident correlation is intentionally simple: HIGH/CRITICAL alerts attach to an active incident on the same tower or cluster, otherwise a new SITE incident is created.
 
 ## Future Improvements
 
