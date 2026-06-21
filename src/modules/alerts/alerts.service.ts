@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ActionActorDto } from '../../common/dto/action-actor.dto';
@@ -9,6 +9,8 @@ import { Alert } from './entities/alert.entity';
 
 @Injectable()
 export class AlertsService {
+  private readonly logger = new Logger(AlertsService.name);
+
   constructor(
     @InjectRepository(Alert)
     private readonly alertRepository: Repository<Alert>,
@@ -16,6 +18,10 @@ export class AlertsService {
   ) {}
 
   async findAll(query: AlertQueryDto) {
+    const startedAt = Date.now();
+    this.logger.log(
+      `pagination:start endpoint=GET /alerts query=${JSON.stringify(query)}`,
+    );
     const queryBuilder = this.alertRepository
       .createQueryBuilder('alert')
       .leftJoinAndSelect('alert.tower', 'tower')
@@ -64,16 +70,50 @@ export class AlertsService {
       );
     }
 
-    const [items, total] = await queryBuilder.getManyAndCount();
+    try {
+      const itemStartedAt = Date.now();
+      this.logger.log('pagination:items:start endpoint=GET /alerts');
+      const items = await queryBuilder.getMany();
+      this.logger.log(
+        `pagination:items:done endpoint=GET /alerts itemCount=${
+          items.length
+        } durationMs=${Date.now() - itemStartedAt}`,
+      );
 
-    return {
-      items,
-      meta: {
-        limit: query.limit,
-        page: query.page,
-        total,
-      },
-    };
+      const countStartedAt = Date.now();
+      this.logger.log('pagination:count:start endpoint=GET /alerts');
+      const total = await queryBuilder.clone().getCount();
+      this.logger.log(
+        `pagination:count:done endpoint=GET /alerts total=${total} durationMs=${
+          Date.now() - countStartedAt
+        }`,
+      );
+
+      this.logger.log(
+        `pagination:done endpoint=GET /alerts page=${query.page} limit=${
+          query.limit
+        } returned=${items.length} total=${total} durationMs=${
+          Date.now() - startedAt
+        }`,
+      );
+
+      return {
+        items,
+        meta: {
+          limit: query.limit,
+          page: query.page,
+          total,
+        },
+      };
+    } catch (error) {
+      this.logger.error(
+        `pagination:error endpoint=GET /alerts durationMs=${
+          Date.now() - startedAt
+        } message=${error instanceof Error ? error.message : String(error)}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw error;
+    }
   }
 
   async acknowledge(id: string, dto?: ActionActorDto): Promise<Alert> {

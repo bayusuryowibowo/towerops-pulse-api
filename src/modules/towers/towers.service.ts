@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { AlertStatus } from '../../common/enums';
@@ -13,6 +13,8 @@ import { TowerSite } from './entities/tower-site.entity';
 
 @Injectable()
 export class TowersService {
+  private readonly logger = new Logger(TowersService.name);
+
   constructor(
     @InjectRepository(TowerSite)
     private readonly towerRepository: Repository<TowerSite>,
@@ -31,6 +33,10 @@ export class TowersService {
   ) {}
 
   async findAll(query: TowerQueryDto) {
+    const startedAt = Date.now();
+    this.logger.log(
+      `pagination:start endpoint=GET /towers query=${JSON.stringify(query)}`,
+    );
     const queryBuilder = this.towerRepository
       .createQueryBuilder('tower')
       .leftJoinAndSelect('tower.city', 'city')
@@ -66,24 +72,59 @@ export class TowersService {
       );
     }
 
-    const [items, total] = await queryBuilder.getManyAndCount();
-    const currentStatusByTowerId = await this.getCurrentStatusByTowerId(
-      items.map((tower) => tower.id),
-    );
+    try {
+      const itemStartedAt = Date.now();
+      this.logger.log('pagination:items:start endpoint=GET /towers');
+      const items = await queryBuilder.getMany();
+      this.logger.log(
+        `pagination:items:done endpoint=GET /towers itemCount=${
+          items.length
+        } durationMs=${Date.now() - itemStartedAt}`,
+      );
 
-    return {
-      items: items.map((tower) => ({
-        ...tower,
-        currentStatus: currentStatusByTowerId.get(tower.id) ?? null,
-        lastHeartbeatAt:
-          currentStatusByTowerId.get(tower.id)?.lastHeartbeatAt ?? null,
-      })),
-      meta: {
-        limit: query.limit,
-        page: query.page,
-        total,
-      },
-    };
+      const countStartedAt = Date.now();
+      this.logger.log('pagination:count:start endpoint=GET /towers');
+      const total = await queryBuilder.clone().getCount();
+      this.logger.log(
+        `pagination:count:done endpoint=GET /towers total=${total} durationMs=${
+          Date.now() - countStartedAt
+        }`,
+      );
+
+      const currentStatusByTowerId = await this.getCurrentStatusByTowerId(
+        items.map((tower) => tower.id),
+      );
+
+      this.logger.log(
+        `pagination:done endpoint=GET /towers page=${query.page} limit=${
+          query.limit
+        } returned=${items.length} total=${total} durationMs=${
+          Date.now() - startedAt
+        }`,
+      );
+
+      return {
+        items: items.map((tower) => ({
+          ...tower,
+          currentStatus: currentStatusByTowerId.get(tower.id) ?? null,
+          lastHeartbeatAt:
+            currentStatusByTowerId.get(tower.id)?.lastHeartbeatAt ?? null,
+        })),
+        meta: {
+          limit: query.limit,
+          page: query.page,
+          total,
+        },
+      };
+    } catch (error) {
+      this.logger.error(
+        `pagination:error endpoint=GET /towers durationMs=${
+          Date.now() - startedAt
+        } message=${error instanceof Error ? error.message : String(error)}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw error;
+    }
   }
 
   async findOne(id: string) {

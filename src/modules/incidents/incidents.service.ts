@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ActionActorDto } from '../../common/dto/action-actor.dto';
@@ -10,6 +10,8 @@ import { Incident } from './entities/incident.entity';
 
 @Injectable()
 export class IncidentsService {
+  private readonly logger = new Logger(IncidentsService.name);
+
   constructor(
     @InjectRepository(Incident)
     private readonly incidentRepository: Repository<Incident>,
@@ -19,6 +21,10 @@ export class IncidentsService {
   ) {}
 
   async findAll(query: IncidentQueryDto) {
+    const startedAt = Date.now();
+    this.logger.log(
+      `pagination:start endpoint=GET /incidents query=${JSON.stringify(query)}`,
+    );
     const queryBuilder = this.incidentRepository
       .createQueryBuilder('incident')
       .leftJoinAndSelect('incident.primaryTower', 'primaryTower')
@@ -81,16 +87,50 @@ export class IncidentsService {
       );
     }
 
-    const [items, total] = await queryBuilder.getManyAndCount();
+    try {
+      const itemStartedAt = Date.now();
+      this.logger.log('pagination:items:start endpoint=GET /incidents');
+      const items = await queryBuilder.getMany();
+      this.logger.log(
+        `pagination:items:done endpoint=GET /incidents itemCount=${
+          items.length
+        } durationMs=${Date.now() - itemStartedAt}`,
+      );
 
-    return {
-      items: items.map((incident) => this.withSla(incident)),
-      meta: {
-        limit: query.limit,
-        page: query.page,
-        total,
-      },
-    };
+      const countStartedAt = Date.now();
+      this.logger.log('pagination:count:start endpoint=GET /incidents');
+      const total = await queryBuilder.clone().getCount();
+      this.logger.log(
+        `pagination:count:done endpoint=GET /incidents total=${total} durationMs=${
+          Date.now() - countStartedAt
+        }`,
+      );
+
+      this.logger.log(
+        `pagination:done endpoint=GET /incidents page=${query.page} limit=${
+          query.limit
+        } returned=${items.length} total=${total} durationMs=${
+          Date.now() - startedAt
+        }`,
+      );
+
+      return {
+        items: items.map((incident) => this.withSla(incident)),
+        meta: {
+          limit: query.limit,
+          page: query.page,
+          total,
+        },
+      };
+    } catch (error) {
+      this.logger.error(
+        `pagination:error endpoint=GET /incidents durationMs=${
+          Date.now() - startedAt
+        } message=${error instanceof Error ? error.message : String(error)}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      throw error;
+    }
   }
 
   async findOne(id: string) {
