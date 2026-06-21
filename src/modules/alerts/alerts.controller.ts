@@ -5,9 +5,11 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ActionActorDto } from '../../common/dto/action-actor.dto';
+import { AlertQueryDto } from './dto/alert-query.dto';
 import { AlertsService } from './alerts.service';
 
 @ApiTags('alerts')
@@ -17,8 +19,14 @@ export class AlertsController {
 
   @Get()
   @ApiOperation({ summary: 'List alerts' })
-  findAll() {
-    return this.alertsService.findAll();
+  findAll(@Query() query: AlertQueryDto) {
+    return this.alertsService.findAll(query);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get one alert by id' })
+  findOne(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.alertsService.findOne(id);
   }
 
   @Post(':id/acknowledge')

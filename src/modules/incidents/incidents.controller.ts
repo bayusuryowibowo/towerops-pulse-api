@@ -5,9 +5,11 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ActionActorDto } from '../../common/dto/action-actor.dto';
+import { IncidentQueryDto } from './dto/incident-query.dto';
 import { IncidentsService } from './incidents.service';
 
 @ApiTags('incidents')
@@ -17,8 +19,14 @@ export class IncidentsController {
 
   @Get()
   @ApiOperation({ summary: 'List incidents' })
-  findAll() {
-    return this.incidentsService.findAll();
+  findAll(@Query() query: IncidentQueryDto) {
+    return this.incidentsService.findAll(query);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get one incident by id' })
+  findOne(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.incidentsService.findOne(id);
   }
 
   @Post(':id/acknowledge')

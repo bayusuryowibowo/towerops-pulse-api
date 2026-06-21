@@ -7,12 +7,14 @@ import { DatabaseModule } from './database/database.module';
 import { AlertRulesModule } from './modules/alert-rules/alert-rules.module';
 import { AlertsModule } from './modules/alerts/alerts.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { HealthModule } from './modules/health/health.module';
 import { IncidentsModule } from './modules/incidents/incidents.module';
 import { LocationsModule } from './modules/locations/locations.module';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
+import { SimulatorModule } from './modules/simulator/simulator.module';
 import { TelemetryModule } from './modules/telemetry/telemetry.module';
 import { TowersModule } from './modules/towers/towers.module';
 import { UsersModule } from './modules/users/users.module';
@@ -25,6 +27,7 @@ import { UsersModule } from './modules/users/users.module';
     }),
     DatabaseModule,
     HealthModule,
+    DashboardModule,
     AuthModule,
     UsersModule,
     LocationsModule,
@@ -35,6 +38,7 @@ import { UsersModule } from './modules/users/users.module';
     IncidentsModule,
     MaintenanceModule,
     NotificationsModule,
+    SimulatorModule,
     RealtimeModule,
   ],
 })

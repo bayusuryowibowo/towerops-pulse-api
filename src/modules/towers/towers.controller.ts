@@ -19,4 +19,16 @@ export class TowersController {
   findOne(@Param('id', new ParseUUIDPipe()) id: string) {
     return this.towersService.findOne(id);
   }
+
+  @Get(':id/alerts')
+  @ApiOperation({ summary: 'List alerts for one tower' })
+  findAlerts(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.towersService.findAlerts(id);
+  }
+
+  @Get(':id/timeline')
+  @ApiOperation({ summary: 'List timeline events for one tower' })
+  findTimeline(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.towersService.findTimeline(id);
+  }
 }

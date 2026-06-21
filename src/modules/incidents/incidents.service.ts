@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { ActionActorDto } from '../../common/dto/action-actor.dto';
 import { IncidentActionType, IncidentStatus } from '../../common/enums';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { IncidentQueryDto } from './dto/incident-query.dto';
 import { IncidentLog } from './entities/incident-log.entity';
 import { Incident } from './entities/incident.entity';
 
@@ -17,9 +18,83 @@ export class IncidentsService {
     private readonly realtimeGateway: RealtimeGateway,
   ) {}
 
-  findAll(): Promise<Incident[]> {
-    return this.incidentRepository.find({
-      order: { detectedAt: 'DESC' },
+  async findAll(query: IncidentQueryDto) {
+    const queryBuilder = this.incidentRepository
+      .createQueryBuilder('incident')
+      .leftJoinAndSelect('incident.primaryTower', 'primaryTower')
+      .leftJoinAndSelect('incident.cluster', 'cluster')
+      .leftJoinAndSelect('incident.city', 'city')
+      .leftJoinAndSelect('incident.province', 'province')
+      .leftJoinAndSelect('incident.region', 'region')
+      .leftJoinAndSelect('incident.assignedToUser', 'assignedToUser')
+      .orderBy('incident.detectedAt', 'DESC')
+      .skip((query.page - 1) * query.limit)
+      .take(query.limit);
+
+    if (query.status) {
+      queryBuilder.andWhere('incident.status = :status', {
+        status: query.status,
+      });
+    }
+
+    if (query.active) {
+      queryBuilder.andWhere('incident.status IN (:...activeStatuses)', {
+        activeStatuses: [
+          IncidentStatus.OPEN,
+          IncidentStatus.ACKNOWLEDGED,
+          IncidentStatus.ASSIGNED,
+          IncidentStatus.IN_PROGRESS,
+        ],
+      });
+    }
+
+    if (query.severity) {
+      queryBuilder.andWhere('incident.severity = :severity', {
+        severity: query.severity,
+      });
+    }
+
+    if (query.impactLevel) {
+      queryBuilder.andWhere('incident.impactLevel = :impactLevel', {
+        impactLevel: query.impactLevel,
+      });
+    }
+
+    if (query.towerId) {
+      queryBuilder.andWhere('incident.primaryTowerId = :towerId', {
+        towerId: query.towerId,
+      });
+    }
+
+    if (query.clusterId) {
+      queryBuilder.andWhere('incident.clusterId = :clusterId', {
+        clusterId: query.clusterId,
+      });
+    }
+
+    if (query.search) {
+      queryBuilder.andWhere(
+        '(incident.incidentCode ILIKE :search OR incident.title ILIKE :search OR incident.description ILIKE :search OR primaryTower.towerCode ILIKE :search)',
+        {
+          search: `%${query.search}%`,
+        },
+      );
+    }
+
+    const [items, total] = await queryBuilder.getManyAndCount();
+
+    return {
+      items: items.map((incident) => this.withSla(incident)),
+      meta: {
+        limit: query.limit,
+        page: query.page,
+        total,
+      },
+    };
+  }
+
+  async findOne(id: string) {
+    const incident = await this.incidentRepository.findOne({
       relations: {
         assignedToUser: true,
         city: true,
@@ -28,8 +103,19 @@ export class IncidentsService {
         province: true,
         region: true,
       },
-      take: 100,
+      where: { id },
     });
+
+    if (!incident) {
+      throw new NotFoundException('Incident not found');
+    }
+
+    const logs = await this.findLogs(id);
+
+    return {
+      ...this.withSla(incident),
+      logs,
+    };
   }
 
   async acknowledge(id: string, dto?: ActionActorDto): Promise<Incident> {
@@ -92,6 +178,29 @@ export class IncidentsService {
     }
 
     return incident;
+  }
+
+  private withSla(incident: Incident) {
+    const now = Date.now();
+    const detectedAt = incident.detectedAt.getTime();
+    const stoppedAt =
+      incident.resolvedAt?.getTime() ?? incident.closedAt?.getTime() ?? now;
+    const elapsedSeconds = Math.max(
+      0,
+      Math.floor((stoppedAt - detectedAt) / 1000),
+    );
+
+    return {
+      ...incident,
+      sla: {
+        elapsedSeconds,
+        isRunning:
+          incident.status !== IncidentStatus.RESOLVED &&
+          incident.status !== IncidentStatus.CLOSED,
+        startedAt: incident.detectedAt,
+        stoppedAt: incident.resolvedAt ?? incident.closedAt ?? null,
+      },
+    };
   }
 
   private async createLog(

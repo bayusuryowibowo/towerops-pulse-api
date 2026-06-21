@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { ActionActorDto } from '../../common/dto/action-actor.dto';
 import { AlertStatus } from '../../common/enums';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { AlertQueryDto } from './dto/alert-query.dto';
 import { Alert } from './entities/alert.entity';
 
 @Injectable()
@@ -14,12 +15,65 @@ export class AlertsService {
     private readonly realtimeGateway: RealtimeGateway,
   ) {}
 
-  findAll(): Promise<Alert[]> {
-    return this.alertRepository.find({
-      order: { triggeredAt: 'DESC' },
-      relations: { device: true, rule: true, tower: true },
-      take: 100,
-    });
+  async findAll(query: AlertQueryDto) {
+    const queryBuilder = this.alertRepository
+      .createQueryBuilder('alert')
+      .leftJoinAndSelect('alert.tower', 'tower')
+      .leftJoinAndSelect('alert.device', 'device')
+      .leftJoinAndSelect('alert.rule', 'rule')
+      .orderBy('alert.triggeredAt', 'DESC')
+      .skip((query.page - 1) * query.limit)
+      .take(query.limit);
+
+    if (query.status) {
+      queryBuilder.andWhere('alert.status = :status', {
+        status: query.status,
+      });
+    }
+
+    if (query.active) {
+      queryBuilder.andWhere('alert.status IN (:...activeStatuses)', {
+        activeStatuses: [AlertStatus.OPEN, AlertStatus.ACKNOWLEDGED],
+      });
+    }
+
+    if (query.severity) {
+      queryBuilder.andWhere('alert.severity = :severity', {
+        severity: query.severity,
+      });
+    }
+
+    if (query.towerId) {
+      queryBuilder.andWhere('alert.towerId = :towerId', {
+        towerId: query.towerId,
+      });
+    }
+
+    if (query.ruleId) {
+      queryBuilder.andWhere('alert.ruleId = :ruleId', {
+        ruleId: query.ruleId,
+      });
+    }
+
+    if (query.search) {
+      queryBuilder.andWhere(
+        '(alert.alertCode ILIKE :search OR alert.title ILIKE :search OR alert.description ILIKE :search OR tower.towerCode ILIKE :search)',
+        {
+          search: `%${query.search}%`,
+        },
+      );
+    }
+
+    const [items, total] = await queryBuilder.getManyAndCount();
+
+    return {
+      items,
+      meta: {
+        limit: query.limit,
+        page: query.page,
+        total,
+      },
+    };
   }
 
   async acknowledge(id: string, dto?: ActionActorDto): Promise<Alert> {
@@ -52,6 +106,26 @@ export class AlertsService {
     });
 
     return saved;
+  }
+
+  async findOne(id: string): Promise<Alert> {
+    const alert = await this.alertRepository.findOne({
+      relations: {
+        acknowledgedByUser: true,
+        device: true,
+        resolvedByUser: true,
+        rule: true,
+        telemetryEvent: true,
+        tower: true,
+      },
+      where: { id },
+    });
+
+    if (!alert) {
+      throw new NotFoundException('Alert not found');
+    }
+
+    return alert;
   }
 
   private async findRequired(id: string): Promise<Alert> {

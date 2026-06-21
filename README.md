@@ -61,16 +61,60 @@ Swagger is available at `http://localhost:3000/docs`.
 ## API List
 
 - `GET /api/v1/health`
+- `GET /api/v1/dashboard/summary`
+- `GET /api/v1/dashboard/region-health`
 - `GET /api/v1/towers`
 - `GET /api/v1/towers/:id`
+- `GET /api/v1/towers/:id/alerts`
+- `GET /api/v1/towers/:id/timeline`
+- `GET /api/v1/telemetry`
 - `POST /api/v1/telemetry/heartbeat`
 - `GET /api/v1/alerts`
+- `GET /api/v1/alerts/:id`
 - `POST /api/v1/alerts/:id/acknowledge`
 - `POST /api/v1/alerts/:id/resolve`
 - `GET /api/v1/incidents`
+- `GET /api/v1/incidents/:id`
 - `POST /api/v1/incidents/:id/acknowledge`
 - `POST /api/v1/incidents/:id/resolve`
 - `GET /api/v1/incidents/:id/logs`
+- `GET /api/v1/simulator/options`
+
+## Frontend Page Wiring
+
+Dashboard:
+
+- KPI Cards: `GET /api/v1/dashboard/summary`.
+- Map/Region Health: `GET /api/v1/dashboard/region-health`.
+- Live Alert Feed: `GET /api/v1/dashboard/summary` plus realtime `alert.created`.
+- Active Incidents: `GET /api/v1/dashboard/summary` plus realtime `incident.created` and `incident.updated`.
+- Severity Chart: `GET /api/v1/dashboard/summary`.
+
+Towers:
+
+- Filter + Search: `GET /api/v1/towers?search=TSEL&status=ONLINE`.
+- Tower Table: `GET /api/v1/towers`.
+- Status Badge and Last Heartbeat: returned in tower list as `status`, `currentStatus`, and `lastHeartbeatAt`.
+- View Detail: `GET /api/v1/towers/:id`.
+
+Tower Detail:
+
+- Tower Profile and Current Metrics: `GET /api/v1/towers/:id`.
+- Telemetry Chart: `GET /api/v1/telemetry?towerId={towerId}&limit=100`.
+- Active Alerts: `GET /api/v1/towers/:id/alerts`.
+- Event Timeline: `GET /api/v1/towers/:id/timeline`.
+
+Incidents:
+
+- Board/Table: `GET /api/v1/incidents?active=true`.
+- Severity and SLA Timer: returned by `GET /api/v1/incidents` as `severity` and `sla`.
+- Acknowledge/Resolve: `POST /api/v1/incidents/:id/acknowledge` and `POST /api/v1/incidents/:id/resolve`.
+- Timeline Log: `GET /api/v1/incidents/:id/logs`.
+
+Simulator:
+
+- Dropdowns and presets: `GET /api/v1/simulator/options`.
+- Submit heartbeat: `POST /api/v1/telemetry/heartbeat`.
 
 ## Demo Scenario
 
@@ -93,8 +137,13 @@ curl -X POST http://localhost:3000/api/v1/telemetry/heartbeat \
 Check alerts and incidents:
 
 ```bash
-curl http://localhost:3000/api/v1/alerts
-curl http://localhost:3000/api/v1/incidents
+curl "http://localhost:3000/api/v1/dashboard/summary"
+curl "http://localhost:3000/api/v1/dashboard/region-health"
+curl "http://localhost:3000/api/v1/towers?search=TSEL"
+curl "http://localhost:3000/api/v1/telemetry?towerCode=TSEL-JKT-001&limit=20"
+curl "http://localhost:3000/api/v1/alerts?active=true"
+curl "http://localhost:3000/api/v1/incidents?active=true"
+curl "http://localhost:3000/api/v1/simulator/options"
 ```
 
 Acknowledge or resolve with an optional actor:

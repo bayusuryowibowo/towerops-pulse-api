@@ -6,6 +6,7 @@ import { TowerDevice } from '../towers/entities/tower-device.entity';
 import { TowerSite } from '../towers/entities/tower-site.entity';
 import { TowersModule } from '../towers/towers.module';
 import { TelemetryEvent } from './entities/telemetry-event.entity';
+import { TelemetryHistoryService } from './telemetry-history.service';
 import { TelemetryIngestionService } from './telemetry-ingestion.service';
 import { TelemetryController } from './telemetry.controller';
 
@@ -17,7 +18,7 @@ import { TelemetryController } from './telemetry.controller';
     IncidentsModule,
   ],
   controllers: [TelemetryController],
-  providers: [TelemetryIngestionService],
-  exports: [TelemetryIngestionService],
+  providers: [TelemetryIngestionService, TelemetryHistoryService],
+  exports: [TelemetryIngestionService, TelemetryHistoryService],
 })
 export class TelemetryModule {}
