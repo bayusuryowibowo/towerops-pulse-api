@@ -1,0 +1,7 @@
+export enum TowerStatus {
+  ONLINE = 'ONLINE',
+  DEGRADED = 'DEGRADED',
+  OFFLINE = 'OFFLINE',
+  MAINTENANCE = 'MAINTENANCE',
+  UNKNOWN = 'UNKNOWN',
+}

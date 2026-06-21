@@ -1,98 +1,109 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# TowerOps Pulse API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+TowerOps Pulse is a NestJS modular-monolith backend for telco tower monitoring. It ingests tower heartbeat telemetry, stores historical events, updates the latest tower status, evaluates alert thresholds, and exposes operator actions for alerts and incidents.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Architecture Overview
 
-## Description
+- Framework: NestJS with TypeScript.
+- Pattern: modular monolith with domain modules under `src/modules`.
+- Database: PostgreSQL via TypeORM entities and repositories.
+- Latest-state/cache layer: Redis via shared `RedisService`.
+- Realtime: Socket.IO WebSocket gateway at namespace `/realtime`.
+- Validation: global `ValidationPipe` with whitelist, transform, and forbidden unknown fields.
+- Documentation: Swagger UI at `/docs`.
+- API prefix: `/api/v1`.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Local Setup
 
-## Project setup
+1. Install dependencies:
 
 ```bash
-$ npm install
+npm install
 ```
 
-## Compile and run the project
+2. Copy environment variables:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+cp .env.example .env
 ```
 
-## Run tests
+3. Start local infrastructure:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+docker compose up -d
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+4. Start the API:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+5. Seed demo data:
 
-## Resources
+```bash
+npm run seed
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+Swagger is available at `http://localhost:3000/docs`.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Environment Variables
 
-## Support
+- `APP_NAME`: application display name.
+- `APP_PORT`: HTTP port, defaults to `3000`.
+- `APP_ENV`: runtime environment label.
+- `API_PREFIX`: global API prefix, defaults to `api/v1`.
+- `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`: PostgreSQL connection.
+- `DB_SYNC`: enables TypeORM `synchronize`. Use `true` only for local/demo development, never production.
+- `REDIS_HOST`, `REDIS_PORT`: Redis connection.
+- `JWT_SECRET`: reserved for future auth implementation.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## API List
 
-## Stay in touch
+- `GET /api/v1/health`
+- `GET /api/v1/towers`
+- `GET /api/v1/towers/:id`
+- `POST /api/v1/telemetry/heartbeat`
+- `GET /api/v1/alerts`
+- `POST /api/v1/alerts/:id/acknowledge`
+- `POST /api/v1/alerts/:id/resolve`
+- `GET /api/v1/incidents`
+- `POST /api/v1/incidents/:id/acknowledge`
+- `POST /api/v1/incidents/:id/resolve`
+- `GET /api/v1/incidents/:id/logs`
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Demo Scenario
 
-## License
+Send a healthy heartbeat:
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```bash
+curl -X POST http://localhost:3000/api/v1/telemetry/heartbeat \
+  -H "Content-Type: application/json" \
+  -d "{\"towerCode\":\"TSEL-JKT-001\",\"eventTime\":\"2026-06-21T10:00:00.000Z\",\"signalStrength\":88,\"latencyMs\":90,\"packetLossPercent\":0.2,\"batteryPercent\":92,\"powerSource\":\"PLN\",\"rawPayload\":{\"demo\":true}}"
+```
+
+Send a degraded heartbeat that creates alerts:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/telemetry/heartbeat \
+  -H "Content-Type: application/json" \
+  -d "{\"towerCode\":\"TSEL-JKT-001\",\"eventTime\":\"2026-06-21T10:01:00.000Z\",\"signalStrength\":25,\"latencyMs\":800,\"packetLossPercent\":8,\"batteryPercent\":15,\"powerSource\":\"BATTERY\",\"rawPayload\":{\"demo\":true}}"
+```
+
+The API stores a `telemetry_events` row, updates `tower_current_status`, creates breached alerts, writes the latest snapshot to Redis, and broadcasts realtime telemetry/alert events.
+
+## Trade-Offs
+
+- Auth is intentionally not implemented yet; user and role entities are present for future JWT work.
+- `DB_SYNC=true` is supported for fast local iteration, but migrations should replace it before production.
+- Telemetry alerting creates alert records on threshold breach. Deduplication/suppression windows are a future improvement.
+- Incidents are operator-managed in this skeleton; automatic alert-to-incident correlation is intentionally left for the next iteration.
+
+## Future Improvements
+
+- JWT auth, RBAC guards, and operator attribution for acknowledge/resolve actions.
+- Scheduler to mark towers `OFFLINE` when heartbeat is stale.
+- Alert deduplication, suppression windows, and maintenance-window awareness.
+- Automatic incident grouping by tower, cluster, city, and time window.
+- Migration files and production-safe database lifecycle.
+- External notification integrations for WhatsApp, Telegram, email, and web push.
