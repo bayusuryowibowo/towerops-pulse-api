@@ -45,12 +45,12 @@ npm run seed
 npm run start:dev
 ```
 
-Swagger is available at `http://localhost:3000/docs`.
+Swagger is available at `http://localhost:3001/docs`.
 
 ## Environment Variables
 
 - `APP_NAME`: application display name.
-- `APP_PORT`: HTTP port, defaults to `3000`.
+- `APP_PORT`: HTTP port, defaults to `3001`.
 - `APP_ENV`: runtime environment label.
 - `API_PREFIX`: global API prefix, defaults to `api/v1`.
 - `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`: PostgreSQL connection.
@@ -121,7 +121,7 @@ Simulator:
 Send a healthy heartbeat:
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/telemetry/heartbeat \
+curl -X POST http://localhost:3001/api/v1/telemetry/heartbeat \
   -H "Content-Type: application/json" \
   -d "{\"towerCode\":\"TSEL-JKT-001\",\"deviceCode\":\"DEVICE-RADIO-001\",\"eventTime\":\"2026-06-21T10:00:00.000Z\",\"signalStrength\":88,\"latencyMs\":90,\"packetLossPercent\":0.2,\"batteryPercent\":92,\"powerSource\":\"PLN\",\"temperatureCelsius\":31.5,\"rawPayload\":{\"demo\":true}}"
 ```
@@ -129,7 +129,7 @@ curl -X POST http://localhost:3000/api/v1/telemetry/heartbeat \
 Send a degraded heartbeat that creates alerts and an incident:
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/telemetry/heartbeat \
+curl -X POST http://localhost:3001/api/v1/telemetry/heartbeat \
   -H "Content-Type: application/json" \
   -d "{\"towerCode\":\"TSEL-JKT-001\",\"deviceCode\":\"DEVICE-RADIO-001\",\"eventTime\":\"2026-06-21T10:01:00.000Z\",\"signalStrength\":25,\"latencyMs\":800,\"packetLossPercent\":8.5,\"batteryPercent\":15,\"powerSource\":\"BATTERY\",\"temperatureCelsius\":38.5,\"rawPayload\":{\"demo\":true}}"
 ```
@@ -137,23 +137,23 @@ curl -X POST http://localhost:3000/api/v1/telemetry/heartbeat \
 Check alerts and incidents:
 
 ```bash
-curl "http://localhost:3000/api/v1/dashboard/summary"
-curl "http://localhost:3000/api/v1/dashboard/region-health"
-curl "http://localhost:3000/api/v1/towers?search=TSEL"
-curl "http://localhost:3000/api/v1/telemetry?towerCode=TSEL-JKT-001&limit=20"
-curl "http://localhost:3000/api/v1/alerts?active=true"
-curl "http://localhost:3000/api/v1/incidents?active=true"
-curl "http://localhost:3000/api/v1/simulator/options"
+curl "http://localhost:3001/api/v1/dashboard/summary"
+curl "http://localhost:3001/api/v1/dashboard/region-health"
+curl "http://localhost:3001/api/v1/towers?search=TSEL"
+curl "http://localhost:3001/api/v1/telemetry?towerCode=TSEL-JKT-001&limit=20"
+curl "http://localhost:3001/api/v1/alerts?active=true"
+curl "http://localhost:3001/api/v1/incidents?active=true"
+curl "http://localhost:3001/api/v1/simulator/options"
 ```
 
 Acknowledge or resolve with an optional actor:
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/alerts/{alertId}/acknowledge \
+curl -X POST http://localhost:3001/api/v1/alerts/{alertId}/acknowledge \
   -H "Content-Type: application/json" \
   -d "{}"
 
-curl -X POST http://localhost:3000/api/v1/incidents/{incidentId}/resolve \
+curl -X POST http://localhost:3001/api/v1/incidents/{incidentId}/resolve \
   -H "Content-Type: application/json" \
   -d "{}"
 ```

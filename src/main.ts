@@ -11,7 +11,7 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
   const apiPrefix = configService.get<string>('app.apiPrefix', 'api/v1');
   const appName = configService.get<string>('app.name', 'TowerOps Pulse API');
-  const port = configService.get<number>('app.port', 3000);
+  const port = configService.get<number>('app.port', 3001);
 
   app.use(helmet());
   app.use(compression());
